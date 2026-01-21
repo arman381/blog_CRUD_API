@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Блог</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #e8f5e9 0%, #dcedc8 100%);
+      color: #1b5e20;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #43A047;
+      color: white;
+      padding: 25px 0;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 {
+      font-size: 2.8rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 50px auto;
+      padding: 0 25px;
+    }
+
+    .form-card {
+      background: white;
+      border-radius: 24px;
+      padding: 45px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.08);
+      margin-bottom: 70px;
+    }
+
+    .form-card h2 {
+      text-align: center;
+      color: #2e7d32;
+      font-size: 2.2rem;
+      margin-bottom: 35px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 16px 20px;
+      margin: 14px 0;
+      border: 1px solid #dcedc8;
+      border-radius: 16px;
+      font-size: 1.05rem;
+      background: #f9fff9;
+      transition: all 0.3s;
+    }
+
+    input:focus, textarea:focus {
+      border-color: #43A047;
+      outline: none;
+      box-shadow: 0 0 0 4px rgba(67,160,71,0.15);
+    }
+
+    textarea {
+      min-height: 160px;
+      resize: vertical;
+    }
+
+    button {
+      width: 100%;
+      padding: 18px;
+      background: #43A047;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 6px 20px rgba(67,160,71,0.25);
+    }
+
+    button:hover {
+      background: #388e3c;
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(67,160,71,0.35);
+    }
+
+    .posts {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 35px;
+    }
+
+    .post {
+      background: white;
+      border-radius: 24px;
+      padding: 30px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.07);
+      transition: all 0.3s;
+    }
+
+    .post:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.12);
+    }
+
+    .post h3 {
+      color: #1b5e20;
+      font-size: 1.6rem;
+      margin-bottom: 16px;
+    }
+
+    .post p {
+      color: #424242;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .post small {
+      color: #757575;
+      font-size: 0.95rem;
+      display: block;
+      margin-bottom: 20px;
+    }
+
+    .post-actions {
+      display: flex;
+      gap: 16px;
+    }
+
+    .btn-edit {
+      background: #2196F3;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: 0.3s;
+    }
+
+    .btn-edit:hover {
+      background: #1976D2;
+    }
+
+    .btn-delete {
+      background: #ef5350;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: 0.3s;
+    }
+
+    .btn-delete:hover {
+      background: #d32f2f;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 40px;
+      right: 40px;
+      padding: 18px 28px;
+      background: #43A047;
+      color: white;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      opacity: 0;
+      transform: translateY(120px);
+      transition: all 0.4s ease;
+      z-index: 1000;
+      font-weight: 500;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Блог</h1>
+</header>
+
+<div class="container">
+  <div class="form-card">
+    <h2>Создать пост</h2>
+    <form id="postForm">
+      <input type="text" id="title" placeholder="Заголовок" required>
+      <textarea id="body" placeholder="Текст поста..." required rows="6"></textarea>
+      <input type="text" id="author" placeholder="Автор (не обязательно)">
+      <button type="submit">Опубликовать</button>
+    </form>
+  </div>
+
+  <h2>Все посты</h2>
+  <div class="posts" id="posts"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const api = '/blogs';
+  const postsDiv = document.getElementById('posts');
+  const form = document.getElementById('postForm');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg, ok = true) {
+    toast.textContent = msg;
+    toast.style.background = ok ? '#43A047' : '#ef5350';
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 4000);
+  }
+
+  async function loadPosts() {
+    try {
+      const res = await fetch(api);
+      const data = await res.json();
+      postsDiv.innerHTML = '';
+      data.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'post';
+        div.innerHTML = `
+          <h3>${p.title}</h3>
+          <p>${p.body}</p>
+          <small>Автор: ${p.author} • ${new Date(p.createdAt).toLocaleString('ru-RU')}</small>
+          <div class="post-actions">
+            <button class="btn-edit" onclick="editPost('${p._id}')">Изменить</button>
+            <button class="btn-delete" onclick="deletePost('${p._id}')">Удалить</button>
+          </div>
+        `;
+        postsDiv.appendChild(div);
+      });
+    } catch (e) {
+      showToast('Не удалось загрузить посты', false);
+    }
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const title = document.getElementById('title').value.trim();
+    const body = document.getElementById('body').value.trim();
+    const author = document.getElementById('author').value.trim() || 'Anonymous';
+
+    if (!title || !body) {
+      showToast('Заголовок и текст обязательны', false);
+      return;
+    }
+
+    try {
+      await fetch(api, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body, author })
+      });
+      form.reset();
+      showToast('Пост опубликован!');
+      loadPosts();
+    } catch (e) {
+      showToast('Ошибка при публикации', false);
+    }
+  });
+
+  async function deletePost(id) {
+    if (!confirm('Удалить пост навсегда?')) return;
+    try {
+      await fetch(`${api}/${id}`, { method: 'DELETE' });
+      showToast('Пост удалён');
+      loadPosts();
+    } catch (e) {
+      showToast('Ошибка при удалении', false);
+    }
+  }
+
+  async function editPost(id) {
+    const title = prompt('Новый заголовок:');
+    const body = prompt('Новый текст поста:');
+    if (!title || !body) return;
+
+    try {
+      await fetch(`${api}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body })
+      });
+      showToast('Пост обновлён');
+      loadPosts();
+    } catch (e) {
+      showToast('Ошибка при обновлении', false);
+    }
+  }
+
+  loadPosts();
+</script>
+</body>
+</html>
